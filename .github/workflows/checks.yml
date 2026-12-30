@@ -1,0 +1,21 @@
+name: Проверка сайта
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Проверить игровую логику и листы персонажей
+        run: node test.cjs
+      - name: Проверить наличие файлов сайта
+        run: |
+          for file in index.html style.css paper.css app.js dice.js extras.js beasts.png heroes.png mill.png mobs.png npc.png town.png; do
+            test -s "$file" || { echo "Missing $file"; exit 1; }
+          done
