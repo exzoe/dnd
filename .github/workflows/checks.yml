@@ -1,4 +1,4 @@
-name: Проверка сайта
+name: Проверка и публикация сайта
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -19,3 +19,27 @@ jobs:
           for file in index.html style.css paper.css app.js dice.js extras.js beasts.png heroes.png mill.png mobs.png npc.png town.png; do
             test -s "$file" || { echo "Missing $file"; exit 1; }
           done
+      - name: Подготовить сайт
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir _site
+          cp index.html style.css paper.css app.js dice.js extras.js beasts.png heroes.png mill.png mobs.png npc.png town.png _site/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _site
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - name: Опубликовать на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
